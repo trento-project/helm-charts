@@ -1,0 +1,98 @@
+# SPDX-FileCopyrightText: SUSE LLC
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# Test suite for the Recreate strategy of the trento-web and trento-wanda
+# Deployments and for the pre-upgrade hook migrating live Deployments that
+# still carry the previously defaulted RollingUpdate strategy.
+#
+# The subchart templates are rendered through the trento-server parent chart,
+# so its dependencies must be built beforehand.
+
+suite: deployment strategy
+release:
+  name: trento
+  namespace: trento
+set:
+  prometheus.server.auth.type: none
+tests:
+  - it: uses Recreate without rollingUpdate on both Deployments
+    templates:
+      - charts/trento-web/templates/deployment.yaml
+      - charts/trento-wanda/templates/deployment.yaml
+    asserts:
+      - equal:
+          path: spec.strategy.type
+          value: Recreate
+      - isNullOrEmpty:
+          path: spec.strategy.rollingUpdate
+
+  - it: does not render the migration hook when no Deployment exists
+    templates:
+      - templates/deployment-strategy-migration-hook.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: patches live Deployments still using RollingUpdate
+    templates:
+      - templates/deployment-strategy-migration-hook.yaml
+    kubernetesProvider:
+      scheme:
+        "apps/v1/Deployment":
+          gvr:
+            group: apps
+            version: v1
+            resource: deployments
+          namespaced: true
+      objects:
+        - apiVersion: apps/v1
+          kind: Deployment
+          metadata:
+            name: trento-web
+            namespace: trento
+          spec:
+            strategy:
+              type: RollingUpdate
+              rollingUpdate:
+                maxSurge: 25%
+                maxUnavailable: 25%
+        - apiVersion: apps/v1
+          kind: Deployment
+          metadata:
+            name: trento-wanda
+            namespace: trento
+          spec:
+            strategy:
+              type: Recreate
+    asserts:
+      - hasDocuments:
+          count: 4
+      - equal:
+          path: rules[0].resourceNames
+          value:
+            - trento-web
+        documentSelector:
+          path: kind
+          value: Role
+      - lengthEqual:
+          path: spec.template.spec.containers
+          count: 1
+        documentSelector:
+          path: kind
+          value: Job
+      - equal:
+          path: spec.template.spec.containers[0].command
+          value:
+            - kubectl
+            - patch
+            - deployment
+            - trento-web
+            - --namespace
+            - trento
+            - --type
+            - strategic
+            - --patch
+            - '{"spec":{"strategy":{"type":"Recreate","rollingUpdate":null}}}'
+        documentSelector:
+          path: kind
+          value: Job

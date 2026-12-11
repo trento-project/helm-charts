@@ -43,6 +43,15 @@ global:
           enabled: true
           issuerName: rabbitmq-ca-issuer
           issuerKind: Issuer
+### Deployment strategy migration hook ###
+# Pre-upgrade hook that switches trento-web and trento-wanda Deployments from the
+# previously defaulted RollingUpdate strategy to Recreate. Only rendered when a
+# live Deployment still needs migrating.
+strategyMigrationHook:
+  image:
+    registry: registry.suse.com
+    repository: suse/kubectl
+    tag: "1.37.0"
 ### Sub Charts Specific Values ###
 trento-web:
   nameOverride: web
