@@ -1,5 +1,15 @@
 # Changelog
 
+## [3.2.1](https://github.com/trento-project/helm-charts/tree/3.0.1/compare/3.2.0...3.2.1) - 2026-12-11
+
+### What's Changed
+
+#### Dependencies
+
+* Bump the common-workflows group with 4 updates (#350) @trentobot, [@dependabot[bot]](https://github.com/apps/dependabot)
+
+**Full Changelog**: https://github.com/trento-project/helm-charts/compare/3.2.0...3.2.1
+
 ## [3.2.0](https://github.com/trento-project/helm-charts/tree/3.0.1/compare/3.1.5...3.2.0) - 2026-10-20
 
 ### What's Changed
@@ -27,10 +37,8 @@
 * Bump apache/skywalking-eyes/header from 0.8.0 to 0.9.0 (#301) [@dependabot[bot]](https://github.com/apps/dependabot)
 * Bump trento-project/.github/.github/workflows/obs-sync.yaml from 1.8.0 to 1.9.0 (#303) [@dependabot[bot]](https://github.com/apps/dependabot)
 * Bump softprops/action-gh-release from 3.0.2 to 3.0.3 (#304) [@dependabot[bot]](https://github.com/apps/dependabot)
-
 </details>
 **Full Changelog**: https://github.com/trento-project/helm-charts/compare/3.1.5...3.2.0
-
 ## [3.1.5](https://github.com/trento-project/helm-charts/tree/3.0.1/compare/3.1.4...3.1.5) - 2026-09-10
 
 ### What's Changed
@@ -111,7 +119,6 @@
 </details>
 **Full Changelog**: https://github.com/trento-project/helm-charts/compare/3.1.0...3.1.5
 ## [3.1.4](https://github.com/trento-project/helm-charts/tree/3.0.1/compare/3.1.3...3.1.4) - 2026-07-21
-
 ### What's Changed
 
 * Trigger release 3.1.4 (#266) @balanza
@@ -278,7 +285,6 @@
 - Bump actions/upload-artifact from 3 to 4 [#87](https://github.com/trento-project/helm-charts/pull/87) (@dependabot[bot])
 - Bump actions/download-artifact from 3 to 4 [#86](https://github.com/trento-project/helm-charts/pull/86) (@dependabot[bot])
 - Bump helm/chart-testing-action from 2.6.0 to 2.6.1 [#81](https://github.com/trento-project/helm-charts/pull/81) (@dependabot[bot])
-
 ## [2.3.2](https://github.com/trento-project/helm-charts/tree/2.3.2) (2024-07-24)
 
 [Full Changelog](https://github.com/trento-project/helm-charts/compare/2.3.1...2.3.2)
