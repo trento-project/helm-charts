@@ -1,0 +1,120 @@
+{{- /*
+ SPDX-FileCopyrightText: SUSE LLC
+ SPDX-License-Identifier: GPL-3.0-or-later
+*/}}
+{{- /*
+  Migrates the trento-web and trento-wanda Deployments from the API-server
+  defaulted `RollingUpdate` strategy to `Recreate`.
+
+  Releases installed before the switch have `spec.strategy.rollingUpdate`
+  (maxSurge/maxUnavailable 25%) set on the live object. With server-side apply
+  (Helm 4 default for releases it installed itself) that field is not owned by
+  Helm, so neither omitting it nor setting it to null removes it, and the
+  upgrade fails with:
+    spec.strategy.rollingUpdate: Forbidden: may not be specified when strategy `type` is 'Recreate'
+
+  This hook patches the live Deployments to `Recreate` (removing
+  rollingUpdate) before Helm applies the release. Changing the strategy does
+  not touch the pod template, so it does not trigger a rollout.
+
+  `lookup` restricts the hook to Deployments that exist and are not yet
+  migrated, so it renders nothing on fresh installs, on already-migrated
+  releases, and for components being enabled for the first time. Note that
+  `lookup` returns nothing under `helm template` / client-side dry-run, so
+  tools rendering the chart that way (e.g. Argo CD) will not get this hook.
+
+  Runs `kubectl patch` with no shell, so it works with distroless kubectl
+  images, consistent with the other hooks in this chart.
+*/ -}}
+{{- $deployments := list }}
+{{- range $subchart := list "trento-web" "trento-wanda" }}
+{{- $values := index $.Values $subchart }}
+{{- if $values.enabled }}
+{{- $ctx := dict "Values" $values "Chart" (dict "Name" $subchart) "Release" $.Release }}
+{{- $name := include (printf "%s.fullname" $subchart) $ctx }}
+{{- $live := lookup "apps/v1" "Deployment" $.Release.Namespace $name }}
+{{- if and $live (ne (dig "spec" "strategy" "type" "" $live) "Recreate") }}
+{{- $deployments = append $deployments $name }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- if $deployments }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ .Release.Name }}-strategy-migration
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    "helm.sh/hook": pre-upgrade
+    "helm.sh/hook-weight": "-5"
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ .Release.Name }}-strategy-migration
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    "helm.sh/hook": pre-upgrade
+    "helm.sh/hook-weight": "-5"
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+rules:
+- apiGroups: ["apps"]
+  resources: ["deployments"]
+  resourceNames:
+  {{- range $deployments }}
+  - {{ . }}
+  {{- end }}
+  verbs: ["get", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ .Release.Name }}-strategy-migration
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    "helm.sh/hook": pre-upgrade
+    "helm.sh/hook-weight": "-5"
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+subjects:
+- kind: ServiceAccount
+  name: {{ .Release.Name }}-strategy-migration
+  namespace: {{ .Release.Namespace }}
+roleRef:
+  kind: Role
+  name: {{ .Release.Name }}-strategy-migration
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}-strategy-migration
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    "helm.sh/hook": pre-upgrade
+    "helm.sh/hook-weight": "-1"
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 1
+  template:
+    spec:
+      serviceAccountName: {{ .Release.Name }}-strategy-migration
+      restartPolicy: Never
+      containers:
+      {{- range $i, $name := $deployments }}
+      - name: patch-{{ $i }}
+        image: "{{ $.Values.strategyMigrationHook.image.registry }}/{{ $.Values.strategyMigrationHook.image.repository }}:{{ $.Values.strategyMigrationHook.image.tag }}"
+        command:
+        - kubectl
+        - patch
+        - deployment
+        - {{ $name }}
+        - --namespace
+        - {{ $.Release.Namespace }}
+        - --type
+        - strategic
+        - --patch
+        - '{"spec":{"strategy":{"type":"Recreate","rollingUpdate":null}}}'
+      {{- end }}
+{{- end }}
