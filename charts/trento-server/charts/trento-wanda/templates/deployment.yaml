@@ -12,6 +12,14 @@ spec:
   {{- if not .Values.autoscaling.enabled }}
   replicas: {{ .Values.replicaCount }}
   {{- end }}
+  strategy:
+    # Recreate ensures old pods are gone before the new pod's init container runs
+    # the Ecto migrations. Releases installed before this change carry the
+    # API-server defaulted rollingUpdate, which is invalid with Recreate.
+    # The trento-server deployment-strategy-migration-hook removes it before upgrade.
+    # The explicit rollingUpdate: null additionally removes it under client-side apply.
+    type: Recreate
+    rollingUpdate: null
   selector:
     matchLabels:
       {{- include "trento-wanda.selectorLabels" . | nindent 6 }}
