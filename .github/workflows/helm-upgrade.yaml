@@ -292,6 +292,9 @@ jobs:
             --set trento-wanda.checks.image.tag=rolling \
             --set trento-mcp-server.image.tag=rolling
 
+      - name: Wait for all deployments to be rolled out
+        run: kubectl rollout status deployments --timeout=5m --namespace ${{ env.TRENTO_NAMESPACE }}
+
       - name: Verify upgrade
         run: bash .github/scripts/helm-upgrade-helper.sh post-upgrade-diagnostics
 
