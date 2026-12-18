@@ -53,7 +53,10 @@ spec:
             - name: PGUSER
               value: "{{ .Values.global.postgresql.postgresqlUsername }}"
             - name: PGPASSWORD
-              value: "{{ .Values.global.postgresql.postgresqlPassword }}"
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "trento-wanda.fullname" . }}-secret
+                  key: PGPASSWORD
             - name: PGHOST
               value: "{{ .Release.Name }}-{{ .Values.global.postgresql.name }}"
             - name: COMMAND

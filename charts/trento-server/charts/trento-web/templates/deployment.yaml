@@ -57,7 +57,10 @@ spec:
             - name: PGUSER
               value: "{{ .Values.global.postgresql.postgresqlUsername }}"
             - name: PGPASSWORD
-              value: "{{ .Values.global.postgresql.postgresqlPassword }}"
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "trento-web.fullname" . }}-secret
+                  key: PGPASSWORD
             - name: PGHOST
               value: "{{ .Release.Name }}-{{ .Values.global.postgresql.name }}"
             - name: COMMAND
@@ -82,7 +85,10 @@ spec:
             - name: PGUSER
               value: "{{ .Values.global.postgresql.postgresqlUsername }}"
             - name: PGPASSWORD
-              value: "{{ .Values.global.postgresql.postgresqlPassword }}"
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "trento-web.fullname" . }}-secret
+                  key: PGPASSWORD
             - name: PGHOST
               value: "{{ .Release.Name }}-{{ .Values.global.postgresql.name }}"
             - name: COMMAND
