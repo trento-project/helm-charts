@@ -93,7 +93,7 @@ postgresql:
   image:
     registry: registry.suse.com
     repository: suse/postgres
-    tag: "17.5"
+    tag: "18.7"
 secretKeyBase: ""
 imagePullSecrets: []
 nameOverride: ""
