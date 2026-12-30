@@ -33,6 +33,7 @@ spec:
         {{- include "common.tplvalues.render" ( dict "value" .Values.commonAnnotations "context" $ ) | nindent 8 }}
         {{- end }}
         checksum/config: {{ include (print $.Template.BasePath "/config-secret.yaml") . | sha256sum }}
+        checksum/default-user: {{ include (print $.Template.BasePath "/default-user-secret.yaml") . | sha256sum }}
         {{- if or (not .Values.auth.existingErlangSecret) (not .Values.auth.existingPasswordSecret) .Values.extraSecrets }}
         checksum/secret: {{ include (print $.Template.BasePath "/secrets.yaml") . | sha256sum }}
         {{- end }}
@@ -208,7 +209,10 @@ spec:
             - name: RABBITMQ_DEFAULT_USER
               value: {{ .Values.global.rabbitmq.auth.username | quote }}
             - name: RABBITMQ_DEFAULT_PASS
-              value: {{ .Values.global.rabbitmq.auth.password | quote }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "common.names.fullname" . }}-default-user
+                  key: password
             {{- if .Values.extraEnvVars }}
             {{- include "common.tplvalues.render" (dict "value" .Values.extraEnvVars "context" $) | nindent 12 }}
             {{- end }}

@@ -137,3 +137,16 @@ Use postgresql image from the global values if set, otherwise use the local one
 {{- $imageRoot := merge (.Values.global.postgresql.image | default dict) (.Values.postgresql.image | default dict) -}}
 {{- include "common.images.image" (dict "imageRoot" $imageRoot "global" .Values.global) -}}
 {{- end -}}
+
+{{/*
+RabbitMQ connection URL, including credentials. Rendered into the Secret only.
+*/}}
+{{- define "trento-web.amqpUrl" -}}
+{{- with .Values.global.rabbitmq -}}
+{{- if .tls.mtls.enabled -}}
+{{- printf "amqps://%s:%s@%s-%s:%v?verify=verify_peer&cacertfile=/etc/certs/rabbitmq/ca.crt&certfile=/etc/certs/rabbitmq/tls.crt&keyfile=/etc/certs/rabbitmq/tls.key" .auth.username .auth.password $.Release.Name .name .ports.amqpTls -}}
+{{- else -}}
+{{- printf "amqp://%s:%s@%s-%s:%v" .auth.username .auth.password $.Release.Name .name .ports.amqp -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
